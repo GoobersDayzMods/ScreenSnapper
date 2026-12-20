@@ -13,7 +13,7 @@ namespace ScreenSnapper
         public const string AppName = "ScreenSnapper";            // folder, exe and registry names
         public const string DisplayName = "Screen Snapper by Goobers";
         const string LnkName = "Screen Snapper";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ScreenSnapper";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 

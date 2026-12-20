@@ -4,7 +4,7 @@ Take lots of screenshots quickly, for wiki pages: set an area or a window once, 
 
 ## Download and install
 
-1. Go to the **[Releases page](https://github.com/michaelodincov77/ScreenSnapper/releases/latest)** and download **`ScreenSnapper.exe`**.
+1. Go to the **[Releases page](https://github.com/GoobersDayzMods/ScreenSnapper/releases/latest)** and download **`ScreenSnapper.exe`**.
 2. Double-click it.
    - Windows may show **"Windows protected your PC"**, because the app isn't code-signed. Click **More info → Run anyway**.
 3. The first time it asks **"Install Screen Snapper on this PC?"**. Click **Yes**, then **Install**.

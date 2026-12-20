@@ -19,7 +19,7 @@ namespace ScreenSnapper
     /// <summary>Checks GitHub Releases for a newer ScreenSnapper.exe and swaps it in.</summary>
     static class Updater
     {
-        public const string Repo = "michaelodincov77/ScreenSnapper";
+        public const string Repo = "GoobersDayzMods/ScreenSnapper";
         public static string ReleasesPage { get { return "https://github.com/" + Repo + "/releases"; } }
 
         public static Version Current { get { return new Version(Installer.Version); } }
