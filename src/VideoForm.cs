@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Media;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -21,6 +22,8 @@ namespace ScreenSnapper
         double duration, fps = 10, playFrom;
         int frames;
         Process extract;
+        SoundPlayer sound;
+        int wavRate = 48000;
         bool busy, playing, closed;
         readonly Stopwatch clock = new Stopwatch();
         static readonly int[] Widths = { 480, 640, 800, 0 }, Rates = { 10, 15, 20 };
@@ -88,7 +91,8 @@ namespace ScreenSnapper
                     CleanOld();
                     duration = Ffmpeg.ProbeDuration(path);
                     if (duration <= 0) throw new IOException("this file can't be read as a video");
-                    fps = Math.Min(10, 300 / duration); // enough to find the spot, small enough to be quick
+                    fps = Math.Min(30, 450 / duration); // smooth for short clips, still quick for long ones
+                    if (duration > 300) wavRate = 16000;
                     Directory.CreateDirectory(dir);
                     var sb = new System.Text.StringBuilder();
                     using (var p = Ffmpeg.Create("-nostdin -y -i \"" + path + "\" -an -vf \"fps=" + Ffmpeg.F(fps) + ",scale='min(" + w + ",iw)':-2\" -q:v 4 \"" + Path.Combine(dir, "%05d.jpg") + "\"", false))
@@ -98,6 +102,8 @@ namespace ScreenSnapper
                         extract = null;
                     }
                     lock (sb) log = sb.ToString();
+                    string alog; // fails when the clip has no sound: then the preview is silent
+                    if (!closed) Ffmpeg.Run("-y -i \"" + path + "\" -map 0:a:0 -af aresample=async=1:first_pts=0 -ar " + wavRate + " -ac 2 -f s16le \"" + PcmFile + "\"", 120000, out alog);
                     frames = Directory.GetFiles(dir, "*.jpg").Length;
                     if (frames == 0) throw new IOException(Ffmpeg.LastLine(log));
                 }
@@ -145,15 +151,52 @@ namespace ScreenSnapper
             catch { }
         }
 
-        // ---------- silent preview playback ----------
+        // ---------- preview playback ----------
+        string PcmFile { get { return Path.Combine(dir, "sound.pcm"); } }
+
+        /// <summary>Plays the sound of [from, to] seconds.</summary>
+        void PlaySound(double from, double to)
+        {
+            StopSound();
+            try
+            {
+                if (!File.Exists(PcmFile)) return;
+                using (var fs = File.OpenRead(PcmFile))
+                {
+                    long a = Math.Min(fs.Length, (long)(from * wavRate) * 4), b = Math.Min(fs.Length, (long)(to * wavRate) * 4);
+                    int n = (int)(b - a);
+                    if (n <= 0) return;
+                    var ms = new MemoryStream(n + 44);
+                    var w = new BinaryWriter(ms);
+                    w.Write(0x46464952); w.Write(36 + n); w.Write(0x45564157);                 // RIFF, WAVE
+                    w.Write(0x20746D66); w.Write(16); w.Write((short)1); w.Write((short)2);    // fmt: PCM, stereo
+                    w.Write(wavRate); w.Write(wavRate * 4); w.Write((short)4); w.Write((short)16);
+                    w.Write(0x61746164); w.Write(n);                                           // data
+                    var buf = new byte[n];
+                    fs.Position = a;
+                    int got = 0, k;
+                    while (got < n && (k = fs.Read(buf, got, n - got)) > 0) got += k;
+                    w.Write(buf);
+                    ms.Position = 0;
+                    sound = new SoundPlayer(ms);
+                    sound.Load(); sound.Play();
+                }
+            }
+            catch (Exception ex) { Log.Write("Preview sound: " + ex.Message); }
+        }
+
+        void StopSound() { if (sound == null) return; try { sound.Stop(); sound.Dispose(); } catch { } sound = null; }
+
         void TogglePlay()
         {
             if (playing) { StopPlaying(); return; }
             playFrom = bar.Pos >= bar.End - 0.005 || bar.Pos < bar.Start ? bar.Start : bar.Pos;
-            playing = true; play.Text = "Stop"; clock.Restart(); timer.Start();
+            playing = true; play.Text = "Stop";
+            PlaySound(playFrom * duration, bar.End * duration);
+            clock.Restart(); timer.Start();
         }
 
-        void StopPlaying() { if (!playing) return; playing = false; timer.Stop(); play.Text = "Play"; }
+        void StopPlaying() { if (!playing) return; playing = false; timer.Stop(); StopSound(); play.Text = "Play"; }
 
         void Tick()
         {
@@ -229,7 +272,7 @@ namespace ScreenSnapper
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             base.OnFormClosed(e);
-            closed = true; timer.Dispose();
+            closed = true; StopPlaying(); timer.Dispose();
             var p = extract; if (p != null) try { p.Kill(); } catch { }
             if (pic.Image != null) pic.Image.Dispose();
             RemoveDir();
