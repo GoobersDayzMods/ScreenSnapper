@@ -245,7 +245,7 @@ namespace ScreenSnapper
 
         public static string Display(string s)
         {
-            return string.IsNullOrWhiteSpace(s) ? "None" : s;
+            return string.IsNullOrWhiteSpace(s) ? "None" : s.Replace("Oemtilde", "` ~ key");
         }
     }
 

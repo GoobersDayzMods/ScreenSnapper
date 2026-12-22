@@ -38,8 +38,8 @@ namespace ScreenSnapper
 
             var top = new Panel { Dock = DockStyle.Top, Height = 174, Width = 920, BackColor = Ui.Back };
             var title = new Label { Text = "Screen Snapper", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(16, 6), AutoSize = true };
-            statusLabel = new Label { ForeColor = Color.FromArgb(255, 200, 80), Location = new Point(20, 50), Size = new Size(780, 20), AutoEllipsis = true };
-            hotkeyLabel = new Label { ForeColor = Color.Gainsboro, Location = new Point(20, 72), Size = new Size(780, 20), AutoEllipsis = true };
+            statusLabel = new Label { ForeColor = Color.FromArgb(255, 200, 80), Location = new Point(20, 46), Size = new Size(780, 26), AutoEllipsis = true };
+            hotkeyLabel = new Label { ForeColor = Color.Gainsboro, Location = new Point(20, 71), Size = new Size(780, 26), AutoEllipsis = true };
             top.Controls.Add(title); top.Controls.Add(statusLabel); top.Controls.Add(hotkeyLabel);
 
             // Branding on the right: "by Goobers" + logo
@@ -52,7 +52,7 @@ namespace ScreenSnapper
             catch { }
             var by = new Label { Text = "by Goobers", Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = Color.FromArgb(245, 197, 24), AutoSize = false, Size = new Size(260, 40), Location = new Point(logo.Left - 264, 6), TextAlign = ContentAlignment.MiddleRight, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             top.Controls.Add(logo); top.Controls.Add(by);
-            statusLabel.Size = new Size(920 - 40, 20); hotkeyLabel.Size = new Size(920 - 40, 20);
+            statusLabel.Size = new Size(920 - 40, 26); hotkeyLabel.Size = new Size(920 - 40, 26);
             statusLabel.Anchor = hotkeyLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             int x = 16;
@@ -100,7 +100,7 @@ namespace ScreenSnapper
             big("\uE713", "Settings", "Hotkeys, file names, format, delay, border…", delegate { app.ShowSettings(); });
 
             installBanner = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(255, 243, 205), Visible = false };
-            var bannerText = new Label { Text = "Screen Snapper is running without being installed. Install it to get a Start Menu shortcut and an uninstaller.", Location = new Point(14, 11), Size = new Size(640, 20) };
+            var bannerText = new Label { Text = "Not installed yet. Install it to get shortcuts and an uninstaller.", Location = new Point(14, 8), Size = new Size(640, 26) };
             var bannerBtn = new Button { Text = "Install…", Location = new Point(700, 7), Size = new Size(100, 26), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             bannerBtn.Click += delegate { if (Installer.RunInstallDialog(this)) app.Quit(); };
             installBanner.Controls.Add(bannerText); installBanner.Controls.Add(bannerBtn);
@@ -183,9 +183,8 @@ namespace ScreenSnapper
             if (!IsHandleCreated) return;
             statusLabel.Text = app.TargetDescription;
             var s = app.Settings;
-            hotkeyLabel.Text = "Hotkeys:  Capture = " + Hotkey.Display(s.HkCapture) + "    Full screen = " + Hotkey.Display(s.HkFull) + " (" + App.ShortScreenName(s.FullScreenTarget) + ")"
-                + "    Pick area = " + Hotkey.Display(s.HkPick) + "    Edit last = " + Hotkey.Display(s.HkEdit)
-                + "      Saving to: " + s.Folder;
+            hotkeyLabel.Text = "Capture = " + Hotkey.Display(s.HkCapture) + "    Full screen = " + Hotkey.Display(s.HkFull) + " (" + App.ShortScreenName(s.FullScreenTarget) + ")"
+                + "    Pick area = " + Hotkey.Display(s.HkPick);
         }
 
         public event Action<string, string> Renamed; // old path, new path
@@ -298,12 +297,19 @@ namespace ScreenSnapper
                         BeginInvoke(new Action(delegate
                         {
                             if (gen != generation || IsDisposed) { tt.Dispose(); return; }
+                            // A shot saved while this list was loading has already added its own card.
+                            if (HasCard(ff)) { tt.Dispose(); return; }
                             AddCard(ff, tt, false);
                         }));
                     }
                     catch { tt.Dispose(); return; }
                 }
             });
+        }
+
+        bool HasCard(string path)
+        {
+            return cards.Controls.OfType<ShotCard>().Any(c => string.Equals(c.Path, path, StringComparison.OrdinalIgnoreCase));
         }
 
         const int MaxCards = 60;
