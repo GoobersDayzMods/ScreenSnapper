@@ -25,6 +25,8 @@ namespace ScreenSnapper
         public static readonly Color Back = Color.FromArgb(32, 32, 36);
         public static readonly Color Hover = Color.FromArgb(58, 58, 66);
         public static readonly Color Accent = Color.FromArgb(255, 90, 40);
+        /// <summary>Area outline and bar edges: calm light blue.</summary>
+        public static readonly Color Frame = Color.FromArgb(130, 195, 255);
 
         public static Button IconButton(string glyph, string tip, ToolTip tt, float size)
         {
@@ -88,7 +90,7 @@ namespace ScreenSnapper
             bOutline = add("\uE890", "Show / hide the area outline", delegate { Fire(OutlineClicked); });
             add("\uE70F", "Edit the last shot", delegate { Fire(EditClicked); });
             add("\uE838", "Open the screenshot folder", delegate { Fire(FolderClicked); });
-            add("\uE80F", "Open the ScreenSnapper window", delegate { Fire(HomeClicked); });
+            add("\uE80F", "Open the Screen Snapper window", delegate { Fire(HomeClicked); });
             var close = add("\uE711", "Close: forget this area and hide the bar", delegate { Fire(CloseClicked); });
             close.FlatAppearance.MouseOverBackColor = Color.FromArgb(196, 43, 28);
 
@@ -130,7 +132,7 @@ namespace ScreenSnapper
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            using (var p = new Pen(Ui.Accent)) e.Graphics.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+            using (var p = new Pen(Ui.Frame)) e.Graphics.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
 
         public void SetTitle(string t, string tooltip)
@@ -174,7 +176,7 @@ namespace ScreenSnapper
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Ui.Accent;
+            BackColor = Ui.Frame;
             MinimumSize = new Size(1, 1);
         }
 
@@ -193,7 +195,7 @@ namespace ScreenSnapper
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            Native.SetLayeredWindowAttributes(Handle, 0, 230, 2); // LWA_ALPHA
+            Native.SetLayeredWindowAttributes(Handle, 0, 170, 2); // LWA_ALPHA
             Native.ExcludeFromCapture(Handle);
         }
 
@@ -260,7 +262,7 @@ namespace ScreenSnapper
             if (!visible || FillsMonitor(target)) return;
             foreach (var s in strips) s.BackColor = Color.White;
             var tm = new Timer { Interval = 140 };
-            tm.Tick += delegate { tm.Stop(); tm.Dispose(); foreach (var s in strips) s.BackColor = Ui.Accent; };
+            tm.Tick += delegate { tm.Stop(); tm.Dispose(); foreach (var s in strips) s.BackColor = Ui.Frame; };
             tm.Start();
         }
     }

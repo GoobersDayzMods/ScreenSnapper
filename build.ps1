@@ -64,7 +64,7 @@ $files = Get-ChildItem $src -Filter *.cs | ForEach-Object { $_.FullName }
 $exe = Join-Path $out 'ScreenSnapper.exe'
 & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:anycpu "/out:$exe" "/win32icon:$ico" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    /r:Microsoft.CSharp.dll /r:Microsoft.VisualBasic.dll /r:System.Web.Extensions.dll "/resource:$(Join-Path $src 'goobers-logo.png'),ScreenSnapper.goobers-logo.png" $files
+    /r:Microsoft.CSharp.dll /r:Microsoft.VisualBasic.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/resource:$(Join-Path $src 'goobers-logo.png'),ScreenSnapper.goobers-logo.png" $files
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 Copy-Item (Join-Path $root 'README.md') $out -Force -ErrorAction SilentlyContinue
 Write-Host "Built $exe"

@@ -11,9 +11,9 @@ namespace ScreenSnapper
 {
     enum TargetMode { None, Area, Window }
 
-    class App : ApplicationContext
+    partial class App : ApplicationContext
     {
-        const int HK_CAPTURE = 1, HK_FULL = 2, HK_PICK = 3, HK_EDIT = 4;
+        const int HK_CAPTURE = 1, HK_FULL = 2, HK_PICK = 3, HK_EDIT = 4, HK_RECORD = 5, HK_PAUSE = 6;
 
         public Settings Settings;
         readonly HotkeyWindow hotkeys;
@@ -92,6 +92,8 @@ namespace ScreenSnapper
             menu.Items.Add(miScreen);
             menu.Items.Add(new ToolStripMenuItem("Capture in 3 seconds", null, delegate { RequestCapture(false, 3000); }));
             menu.Items.Add(miPick);
+            miRecord = new ToolStripMenuItem("Record video", null, delegate { ToggleRecord(null); });
+            menu.Items.Insert(2, miRecord);
             var miWin = new ToolStripMenuItem("Lock to window");
             miWin.DropDownItems.Add("(loading)");
             miWin.DropDownOpening += delegate { FillWindowMenu(miWin.DropDownItems); };
@@ -121,6 +123,7 @@ namespace ScreenSnapper
             delayTimer.Tick += delegate { DelayTick(); };
 
             StartSignalThread();
+            InitRecording();
             Updater.CleanupOld();
             Installer.RefreshVersionInfo();
             tray.BalloonTipClicked += delegate { if (pendingUpdate != null) Updater.Offer(null, pendingUpdate, Quit); };
@@ -168,6 +171,8 @@ namespace ScreenSnapper
             if (!hotkeys.Register(HK_FULL, Settings.HkFull)) bad.Add("Full screen (" + Settings.HkFull + ")");
             if (!hotkeys.Register(HK_PICK, Settings.HkPick)) bad.Add("Pick area (" + Settings.HkPick + ")");
             if (!hotkeys.Register(HK_EDIT, Settings.HkEdit)) bad.Add("Edit last (" + Settings.HkEdit + ")");
+            if (!hotkeys.Register(HK_RECORD, Settings.HkRecord)) bad.Add("Record video (" + Settings.HkRecord + ")");
+            if (RecBusy) hotkeys.Register(HK_PAUSE, Settings.HkPause);
             foreach (var hk in new[] { Settings.HkCapture, Settings.HkFull, Settings.HkPick, Settings.HkEdit })
             {
                 uint m, v;
@@ -201,6 +206,8 @@ namespace ScreenSnapper
                 case HK_FULL: RequestCapture(true, 0); break;
                 case HK_PICK: Pick(); break;
                 case HK_EDIT: EditLast(); break;
+                case HK_RECORD: ToggleRecord(null); break;
+                case HK_PAUSE: TogglePause(); break;
             }
         }
 
@@ -220,6 +227,7 @@ namespace ScreenSnapper
             miFull.Text = "Capture full screen (" + ShortScreenName(Settings.FullScreenTarget) + ")";
             miPick.ShortcutKeyDisplayString = Hotkey.Display(Settings.HkPick);
             miEdit.ShortcutKeyDisplayString = Hotkey.Display(Settings.HkEdit);
+            miRecord.ShortcutKeyDisplayString = Hotkey.Display(Settings.HkRecord);
             if (home != null) home.UpdateStatus();
         }
 
@@ -251,6 +259,7 @@ namespace ScreenSnapper
 
         void SetWindow(IntPtr h, string title)
         {
+            if (RecBusy) { Warn("Stop the recording first, then pick another window."); return; }
             mode = TargetMode.Window; hwnd = h; windowTitle = title ?? "window";
             string t = windowTitle.Length > 26 ? windowTitle.Substring(0, 26) + "…" : windowTitle;
             bar.SetTitle("Window: " + t, "Locked to window: " + windowTitle + "\r\nThe outline follows it when it moves.\r\nDrag here to move the bar.");
@@ -277,6 +286,7 @@ namespace ScreenSnapper
 
         void ShowBar()
         {
+            if (RecBusy) { outline.Hide(); return; } // the recording bar is showing instead
             if (mode == TargetMode.None)
             {
                 bar.SetTitle("No area – click ↻ to pick", "No area picked yet");
@@ -317,6 +327,7 @@ namespace ScreenSnapper
 
         void UpdateOverlays()
         {
+            if (RecBusy) return;
             bar.SetOutlineShown(Settings.ShowOutline);
             var r = CurrentRect();
             bool show = Settings.ShowOutline && bar.Visible && !r.IsEmpty && !picking && !(mode == TargetMode.Window && Native.IsIconic(hwnd));
@@ -391,6 +402,7 @@ namespace ScreenSnapper
         public void Pick()
         {
             if (picking) return;
+            if (RecBusy) { Warn("Stop the recording first, then pick a new area."); return; }
             picking = true;
             bool barWasVisible = bar.Visible;
             bar.Hide(); outline.Hide();
@@ -602,6 +614,8 @@ namespace ScreenSnapper
         public void OpenEditor(string path)
         {
             if (path == null || !File.Exists(path)) { Warn("No shot to edit yet."); return; }
+            if (Media.IsVideo(path)) { OpenVideo(path); return; }
+            if (Media.IsGif(path)) { ShellOpen(path); return; }
             try
             {
                 var ed = new Editor(path, Settings);
@@ -661,6 +675,7 @@ namespace ScreenSnapper
         public void Quit()
         {
             if (quitting) return;
+            FinishRecordingNow();
             quitting = true;
             Settings.Save();
             hotkeys.Dispose();

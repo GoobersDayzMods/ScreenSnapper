@@ -33,6 +33,19 @@ namespace ScreenSnapper
         public bool RememberArea = true;
         public bool ShowOutline = true;
 
+        // Recording
+        public string HkRecord = "Ctrl+Shift+R";
+        public string HkPause = "Ctrl+Shift+P"; // only taken while recording
+        public string VideoNameTemplate = "clip-{n}";
+        public int RecFps = 30;
+        public string RecQuality = "medium";   // small | medium | high
+        public int RecMaxHeight = 0;            // 0 = original size
+        public bool RecPcSound = true;
+        public bool RecMic = false;
+        public bool RecCursor = true;
+        public int RecCountdown = 3;
+        public int RecMaxSeconds = 0;           // 0 = no limit
+
         // Look
         public int BorderPx = 0;
         public Color BorderColor = Color.FromArgb(60, 60, 60);
@@ -57,7 +70,11 @@ namespace ScreenSnapper
 
         public static string DataDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenSnapper"); }
+            get
+            {
+                string own = Environment.GetEnvironmentVariable("SCREENSNAPPER_DATA"); // for testing
+                return !string.IsNullOrEmpty(own) ? own : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenSnapper");
+            }
         }
 
         public static string FilePath { get { return Path.Combine(DataDir, "settings.ini"); } }
@@ -90,6 +107,17 @@ namespace ScreenSnapper
                         case "HkFull": s.HkFull = v.Trim(); break;
                         case "HkPick": s.HkPick = v.Trim(); break;
                         case "HkEdit": s.HkEdit = v.Trim(); break;
+                        case "HkRecord": s.HkRecord = v.Trim(); break;
+                        case "HkPause": s.HkPause = v.Trim(); break;
+                        case "VideoNameTemplate": if (v.Trim().Length > 0) s.VideoNameTemplate = v.Trim(); break;
+                        case "RecFps": s.RecFps = I(v, 30) == 60 ? 60 : 30; break;
+                        case "RecQuality": var q = v.Trim(); s.RecQuality = q == "small" || q == "high" ? q : "medium"; break;
+                        case "RecMaxHeight": s.RecMaxHeight = Math.Max(0, I(v, 0)); break;
+                        case "RecPcSound": s.RecPcSound = B(v); break;
+                        case "RecMic": s.RecMic = B(v); break;
+                        case "RecCursor": s.RecCursor = B(v); break;
+                        case "RecCountdown": s.RecCountdown = Math.Max(0, Math.Min(30, I(v, 3))); break;
+                        case "RecMaxSeconds": s.RecMaxSeconds = Math.Max(0, I(v, 0)); break;
                         case "DelaySeconds": s.DelaySeconds = Math.Max(0, Math.Min(30, I(v, 0))); break;
                         case "CopyToClipboard": s.CopyToClipboard = B(v); break;
                         case "Sound": s.Sound = B(v); break;
@@ -157,6 +185,17 @@ namespace ScreenSnapper
                 l.Add("HkFull=" + HkFull);
                 l.Add("HkPick=" + HkPick);
                 l.Add("HkEdit=" + HkEdit);
+                l.Add("HkRecord=" + HkRecord);
+                l.Add("HkPause=" + HkPause);
+                l.Add("VideoNameTemplate=" + VideoNameTemplate);
+                l.Add("RecFps=" + RecFps);
+                l.Add("RecQuality=" + RecQuality);
+                l.Add("RecMaxHeight=" + RecMaxHeight);
+                l.Add("RecPcSound=" + RecPcSound);
+                l.Add("RecMic=" + RecMic);
+                l.Add("RecCursor=" + RecCursor);
+                l.Add("RecCountdown=" + RecCountdown);
+                l.Add("RecMaxSeconds=" + RecMaxSeconds);
                 l.Add("DelaySeconds=" + DelaySeconds);
                 l.Add("CopyToClipboard=" + CopyToClipboard);
                 l.Add("Sound=" + Sound);

@@ -13,7 +13,7 @@ namespace ScreenSnapper
         public const string AppName = "ScreenSnapper";            // folder, exe and registry names
         public const string DisplayName = "Screen Snapper by Goobers";
         const string LnkName = "Screen Snapper";
-        public const string Version = "1.1.2";
+        public const string Version = "1.2.0";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ScreenSnapper";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -158,6 +158,7 @@ namespace ScreenSnapper
         /// <summary>Keeps the Windows Run entry in step with the setting, pointing at this exe.</summary>
         public static void SetStartWithWindowsIfInstalled(bool on)
         {
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SCREENSNAPPER_DATA"))) return; // test run: leave the real entry alone
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, false))
@@ -191,7 +192,7 @@ namespace ScreenSnapper
 
         public static void Uninstall()
         {
-            var r = MessageBox.Show("Remove Screen Snapper from this PC?\r\n\r\nYour screenshots are kept.", "Uninstall Screen Snapper",
+            var r = MessageBox.Show("Remove Screen Snapper from this PC?\r\n\r\nYour screenshots and videos are kept.", "Uninstall Screen Snapper",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
             bool delSettings = MessageBox.Show("Also delete Screen Snapper's settings?", "Uninstall Screen Snapper",
@@ -203,6 +204,8 @@ namespace ScreenSnapper
             RemoveOldShortcuts();
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
             if (delSettings) try { Directory.Delete(Settings.DataDir, true); } catch { }
+
+            try { if (Directory.Exists(Ffmpeg.LocalDir)) Directory.Delete(Ffmpeg.LocalDir, true); } catch { } // FFmpeg and thumbnails
 
             // The exe cannot delete itself while running: let cmd remove the folder after we exit.
             if (Directory.Exists(InstallDir))

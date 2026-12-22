@@ -31,19 +31,19 @@ namespace ScreenSnapper
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(920, 560);
-            MinimumSize = new Size(920, 420);
+            ClientSize = new Size(1030, 560);
+            MinimumSize = new Size(1030, 420);
             BackColor = Color.FromArgb(246, 246, 248);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var top = new Panel { Dock = DockStyle.Top, Height = 174, Width = 920, BackColor = Ui.Back };
+            var top = new Panel { Dock = DockStyle.Top, Height = 174, Width = 1030, BackColor = Ui.Back };
             var title = new Label { Text = "Screen Snapper", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(16, 6), AutoSize = true };
             statusLabel = new Label { ForeColor = Color.FromArgb(255, 200, 80), Location = new Point(20, 46), Size = new Size(780, 26), AutoEllipsis = true };
             hotkeyLabel = new Label { ForeColor = Color.Gainsboro, Location = new Point(20, 71), Size = new Size(780, 26), AutoEllipsis = true };
             top.Controls.Add(title); top.Controls.Add(statusLabel); top.Controls.Add(hotkeyLabel);
 
             // Branding on the right: "by Goobers" + logo
-            var logo = new PictureBox { Size = new Size(40, 40), Location = new Point(920 - 16 - 40, 6), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Right, BackColor = Color.Transparent };
+            var logo = new PictureBox { Size = new Size(40, 40), Location = new Point(1030 - 16 - 40, 6), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Right, BackColor = Color.Transparent };
             try
             {
                 using (var rs = typeof(HomeForm).Assembly.GetManifestResourceStream("ScreenSnapper.goobers-logo.png"))
@@ -52,7 +52,7 @@ namespace ScreenSnapper
             catch { }
             var by = new Label { Text = "by Goobers", Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = Color.FromArgb(245, 197, 24), AutoSize = false, Size = new Size(260, 40), Location = new Point(logo.Left - 264, 6), TextAlign = ContentAlignment.MiddleRight, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             top.Controls.Add(logo); top.Controls.Add(by);
-            statusLabel.Size = new Size(920 - 40, 26); hotkeyLabel.Size = new Size(920 - 40, 26);
+            statusLabel.Size = new Size(1030 - 40, 26); hotkeyLabel.Size = new Size(1030 - 40, 26);
             statusLabel.Anchor = hotkeyLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
             int x = 16;
@@ -94,6 +94,18 @@ namespace ScreenSnapper
             pickScreen.MouseEnter += delegate { screenTip.SetToolTip(pickScreen, "Which screen Full screen takes – now: " + Monitors.Describe(app.Settings.FullScreenTarget)); };
             pickScreen.Click += delegate { app.ShowFullScreenMenu(pickScreen, false); };
             top.Controls.Add(pickScreen);
+            var rec = big("\uE714", "Record", "Record a video of the area / window (click again to stop)", delegate { app.ToggleRecord(null); });
+            rec.Width = 80;
+            var recOpts = new Button
+            {
+                Location = new Point(rec.Right, rec.Top), Size = new Size(24, rec.Height), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(58, 58, 66),
+                ForeColor = Color.White, UseVisualStyleBackColor = false, Text = "\uE70D", Font = new Font(Ui.IconFontName, 9f)
+            };
+            recOpts.FlatAppearance.BorderColor = Color.FromArgb(70, 70, 78);
+            recOpts.FlatAppearance.MouseOverBackColor = Ui.Hover;
+            screenTip.SetToolTip(recOpts, "Full screen, sound, smoothness, quality…");
+            recOpts.Click += delegate { app.ShowRecordMenu(recOpts); };
+            top.Controls.Add(recOpts);
             big("\uE916", "In 3 s", "Capture after 3 seconds – time to open a hover menu", delegate { app.RequestCapture(false, 3000); });
             big("\uE916", "In 5 s", "Capture after 5 seconds", delegate { app.RequestCapture(false, 5000); });
             big("\uE838", "Folder", "Open the screenshot folder", delegate { app.OpenFolder(); });
@@ -106,7 +118,7 @@ namespace ScreenSnapper
             installBanner.Controls.Add(bannerText); installBanner.Controls.Add(bannerBtn);
 
             var recentHead = new Panel { Dock = DockStyle.Top, Height = 34 };
-            var rl = new Label { Text = "Recent shots  –  type under a picture + Enter to rename it  ·  double-click a picture to edit it", Location = new Point(14, 9), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
+            var rl = new Label { Text = "Recent shots  –  type under a picture + Enter to rename it  ·  double-click a picture to edit it, a video to trim it", Location = new Point(14, 9), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
             var refresh = new LinkLabel { Text = "Refresh", Location = new Point(740, 9), AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             refresh.Click += delegate { RefreshRecent(); };
             recentHead.Controls.Add(rl); recentHead.Controls.Add(refresh);
@@ -114,13 +126,18 @@ namespace ScreenSnapper
             cards = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Color.FromArgb(238, 238, 242), Padding = new Padding(6) };
             cards.Click += delegate { Select(null); };
             cardMenu = new ContextMenuStrip();
-            cardMenu.Items.Add("Edit (arrows, boxes, text…)", null, delegate { var c = CardFromMenu(); if (c != null) app.OpenEditor(c.Path); });
+            var miOpen = cardMenu.Items.Add("Edit (arrows, boxes, text…)", null, delegate { var c = CardFromMenu(); if (c != null) app.OpenEditor(c.Path); });
             cardMenu.Items.Add("Rename", null, delegate { var c = CardFromMenu(); if (c != null) c.FocusName(); });
             cardMenu.Items.Add("Open in default viewer", null, delegate { var c = CardFromMenu(); if (c != null) App.ShellOpen(c.Path); });
-            cardMenu.Items.Add("Copy image", null, delegate { var c = CardFromMenu(); if (c != null) CopyImage(c.Path); });
+            cardMenu.Items.Add("Copy", null, delegate { var c = CardFromMenu(); if (c != null) CopyImage(c.Path); });
             cardMenu.Items.Add("Show in folder", null, delegate { var c = CardFromMenu(); if (c != null) App.ShowInFolder(c.Path); });
             cardMenu.Items.Add(new ToolStripSeparator());
             cardMenu.Items.Add("Delete (to Recycle Bin)", null, delegate { DeleteCard(CardFromMenu()); });
+            cardMenu.Opening += delegate
+            {
+                var c = CardFromMenu();
+                if (c != null) miOpen.Text = Media.IsVideo(c.Path) ? "Trim / make a GIF…" : Media.IsGif(c.Path) ? "Open" : "Edit (arrows, boxes, text…)";
+            };
             Controls.Add(cards);
             Controls.Add(recentHead);
             Controls.Add(installBanner);
@@ -132,11 +149,11 @@ namespace ScreenSnapper
             file.DropDownItems.Add("Settings…", null, delegate { app.ShowSettings(); });
             file.DropDownItems.Add(new ToolStripSeparator());
             file.DropDownItems.Add("Hide to tray", null, delegate { Hide(); });
-            file.DropDownItems.Add("Quit ScreenSnapper", null, delegate { app.Quit(); });
+            file.DropDownItems.Add("Quit Screen Snapper", null, delegate { app.Quit(); });
             var helpM = new ToolStripMenuItem("&Help");
             helpM.DropDownItems.Add("Install / update on this PC…", null, delegate { if (Installer.RunInstallDialog(this)) app.Quit(); });
             helpM.DropDownItems.Add("Open README", null, delegate { app.OpenReadme(); });
-            helpM.DropDownItems.Add("About", null, delegate { MessageBox.Show(this, "Screen Snapper " + Installer.Version + " by Goobers\r\nQuick screenshots for wiki pages.", "About"); });
+            helpM.DropDownItems.Add("About", null, delegate { MessageBox.Show(this, "Screen Snapper " + Installer.Version + " by Goobers\r\nQuick screenshots and clips for wiki pages.", "About"); });
             updateItem = new ToolStripMenuItem("Check for updates", null, delegate { app.CheckForUpdates(); });
             helpM.DropDownItems.Insert(0, new ToolStripMenuItem("Check for updates…", null, delegate { app.CheckForUpdates(); }));
             helpM.DropDownItems.Insert(1, new ToolStripMenuItem("Releases page on GitHub", null, delegate { App.ShellOpen(Updater.ReleasesPage); }));
@@ -183,8 +200,8 @@ namespace ScreenSnapper
             if (!IsHandleCreated) return;
             statusLabel.Text = app.TargetDescription;
             var s = app.Settings;
-            hotkeyLabel.Text = "Capture = " + Hotkey.Display(s.HkCapture) + "    Full screen = " + Hotkey.Display(s.HkFull) + " (" + App.ShortScreenName(s.FullScreenTarget) + ")"
-                + "    Pick area = " + Hotkey.Display(s.HkPick);
+            hotkeyLabel.Text = "Capture = " + Hotkey.Display(s.HkCapture) + "    Full screen = " + Hotkey.Display(s.HkFull)
+                + "    Pick area = " + Hotkey.Display(s.HkPick) + "    Record = " + Hotkey.Display(s.HkRecord);
         }
 
         public event Action<string, string> Renamed; // old path, new path
@@ -219,7 +236,12 @@ namespace ScreenSnapper
 
         void CopyImage(string p)
         {
-            try { using (var img = LoadImage(p)) Clipboard.SetImage(img); } catch { }
+            try
+            {
+                if (Media.IsImage(p)) using (var img = LoadImage(p)) Clipboard.SetImage(img);
+                else Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { p }); // paste into Discord or a folder
+            }
+            catch { }
         }
 
         void DeleteCard(ShotCard c)
@@ -244,6 +266,7 @@ namespace ScreenSnapper
 
         static Bitmap MakeThumb(string p, Size sz)
         {
+            if (Media.IsVideo(p)) return Ffmpeg.VideoThumb(p, sz);
             var t = new Bitmap(sz.Width, sz.Height);
             using (var img = LoadImage(p))
             using (var g = Graphics.FromImage(t))
@@ -253,11 +276,12 @@ namespace ScreenSnapper
                 float k = Math.Min(1f, Math.Min((float)sz.Width / img.Width, (float)sz.Height / img.Height));
                 float w = img.Width * k, h = img.Height * k;
                 g.DrawImage(img, (sz.Width - w) / 2, (sz.Height - h) / 2, w, h);
+                if (Media.IsGif(p)) Ffmpeg.Tag(g, sz, "GIF");
             }
             return t;
         }
 
-        Size ThumbPx { get { float s = Native.Scale; return new Size((int)(ThumbSize.Width * s), (int)(ThumbSize.Height * s)); } }
+        public static Size ThumbPx { get { float s = Native.Scale; return new Size((int)(ThumbSize.Width * s), (int)(ThumbSize.Height * s)); } }
 
         void ClearCards()
         {
@@ -281,7 +305,7 @@ namespace ScreenSnapper
                 try
                 {
                     files = Directory.Exists(folder)
-                        ? new DirectoryInfo(folder).GetFiles().Where(f => f.Extension.Equals(".png", StringComparison.OrdinalIgnoreCase) || f.Extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase))
+                        ? new DirectoryInfo(folder).GetFiles().Where(f => Media.IsAny(f.Name))
                             .OrderByDescending(f => f.LastWriteTimeUtc).Take(MaxCards).Select(f => f.FullName).ToList()
                         : new List<string>();
                 }
@@ -385,7 +409,7 @@ namespace ScreenSnapper
 
             pic = new PictureBox { Location = new Point(pad, pad), Size = thumbSize, SizeMode = PictureBoxSizeMode.Zoom, Image = thumb, Cursor = Cursors.Hand };
             var tip = new ToolTip();
-            tip.SetToolTip(pic, "Double-click to edit  ·  right-click for more\r\n" + path);
+            tip.SetToolTip(pic, (Media.IsVideo(path) ? "Double-click to trim or make a GIF  ·" : Media.IsGif(path) ? "Double-click to open  ·" : "Double-click to edit  ·") + "  right-click for more\r\n" + path);
             pic.Click += delegate { if (Picked != null) Picked(this, EventArgs.Empty); };
             pic.DoubleClick += delegate { if (Opened != null) Opened(this, EventArgs.Empty); };
             Click += delegate { if (Picked != null) Picked(this, EventArgs.Empty); };
@@ -402,7 +426,7 @@ namespace ScreenSnapper
             tip.SetToolTip(box, "Type a name and press Enter to rename the file. Esc = undo.");
             ext.Location = new Point(box.Right + 1, box.Top + (int)(3 * s));
             status = new Label { Location = new Point(pad, box.Bottom + (int)(3 * s)), Size = new Size(thumbSize.Width, (int)(18 * s)), ForeColor = Color.Gray, AutoEllipsis = true };
-            try { status.Text = File.GetLastWriteTime(path).ToString("HH:mm:ss  ddd d MMM"); } catch { }
+            try { status.Text = File.GetLastWriteTime(path).ToString("HH:mm:ss  ddd d MMM") + (Media.IsImage(path) ? "" : "  ·  " + Media.SizeText(path)); } catch { }
 
             box.KeyDown += delegate(object o, KeyEventArgs e)
             {

@@ -1,6 +1,6 @@
 # Screen Snapper by Goobers
 
-Take lots of screenshots quickly, for wiki pages: set an area or a window once, then each hotkey press saves a picture. No dialogs.
+Take lots of screenshots quickly, for wiki pages: set an area or a window once, then each hotkey press saves a picture. No dialogs. It also records short video clips and turns them into GIFs.
 
 ## Download and install
 
@@ -12,7 +12,7 @@ Take lots of screenshots quickly, for wiki pages: set an area or a window once, 
    - It adds Start Menu and desktop shortcuts, and an entry in *Settings › Apps* to uninstall it. You can tick *Start with Windows* if you want.
 4. To pin it to the taskbar: start it, then right-click its taskbar icon → **Pin to taskbar**.
 
-Runs on Windows 10/11 as-is. Nothing else needs installing.
+Runs on Windows 10/11 as-is. Only video recording needs one extra file (FFmpeg); the app offers to download it the first time you record.
 
 ## Updates
 
@@ -27,6 +27,8 @@ Runs on Windows 10/11 as-is. Nothing else needs installing.
 | **Shift+PrintScreen** | Pick an area: drag a box, or click a window |
 | **Ctrl+Shift+PrintScreen** | Full screen: the monitor you chose (see "Which screen" below) |
 | **Ctrl+Shift+E** | Open the last shot in the editor |
+| **Ctrl+Shift+R** | Start / stop recording video |
+| **Ctrl+Shift+P** | Pause / go on (only while recording) |
 
 Change them in **Settings › Hotkeys**. Plain PrintScreen is taken by Windows' own Snipping Tool by default. To use it here, turn off *Windows Settings › Accessibility › Keyboard › "Use the Print screen key to open screen capture"*.
 
@@ -42,11 +44,28 @@ Hotkeys work while any window has focus, including a game, and **never take focu
 
 ## The area marker and the bar
 
-- The coloured outline only **marks** where pictures come from. It sits just outside the edges, nothing covers the area, and clicks always go straight through. If the area fills a whole monitor (a full-screen game), no outline is drawn at all.
+- The light blue outline only **marks** where pictures come from. It sits just outside the edges, nothing covers the area, and clicks always go straight through. If the area fills a whole monitor (a full-screen game), no outline is drawn at all.
 - The small bar has: capture, re-pick, window list, outline on/off, edit last, open folder, main window, and **✕** (forget the area).
   - If the target fills a monitor, the bar goes to another monitor.
   - Drag the bar by its text to move it. Right-click it to reset the shot counter.
 - The outline and the bar never show up in your screenshots.
+
+## Recording video
+
+1. Pick an area or window, as for pictures. With none picked, the full screen is recorded.
+2. Click **Record** or press **Ctrl+Shift+R**. After a 3-second countdown it records. A small bar shows the time, with **Pause**, **Stop** and **Throw away**. The bar and the outline are never in the video.
+3. Press **Ctrl+Shift+R** again to stop. The clip (`clip-0001.mp4`) appears under **Recent shots**, where you can name it like a picture.
+
+- The first time, Screen Snapper asks to download **FFmpeg**, a free video tool (about 115 MB, once). It checks that the file is genuine.
+- The small ▾ arrow next to **Record** has the quick options: full screen, PC sound, microphone, mouse cursor, 30 or 60 fps, quality. More (video size, countdown, automatic stop, file name) is in *Settings › Recording*.
+- **PC sound is everything you hear**, so also Discord and music. Turn it off or mute those first.
+- Don't move the window while recording: the recorded place stays where it was. The bar says "Window moved!" if that happens.
+- It copies the picture from the screen and doesn't touch the game. Run DayZ in **Borderless** or **Windowed** mode.
+- **Ctrl+Shift+R** also means "reload fully" in web browsers. While Screen Snapper runs, it gets those keys. Change it in *Settings › Hotkeys* if you need them.
+
+### Trim and GIF
+
+Double-click a clip. Drag the two handles to the part you want, then **Save trimmed video** or **Save as GIF**. Both save a new file; the original stays. GIFs have no sound and get big quickly, so keep them under about 10 seconds.
 
 ## Which screen full screen takes
 
@@ -100,7 +119,7 @@ Double-click a shot in the main window, or press **Ctrl+Shift+E** for the last o
 - **Pin to the taskbar:** install it, start it from the Start Menu, then right-click its taskbar icon › Pin to taskbar.
 - **Tray icon:** capture, pick, lock to window, open folder, settings, quit.
 - **Multiple monitors and DPI scaling:** handled. All capture positions are real screen pixels.
-- **Settings and log:** `%APPDATA%\ScreenSnapper\settings.ini` and `log.txt`.
+- **Settings and log:** `%APPDATA%\ScreenSnapper\settings.ini` and `log.txt`. FFmpeg and video thumbnails: `%LOCALAPPDATA%\ScreenSnapper`.
 
 ## For developers: build and release
 

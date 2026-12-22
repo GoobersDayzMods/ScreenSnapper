@@ -174,9 +174,11 @@ namespace ScreenSnapper
 
         public string Next(Settings s, string windowTitle)
         {
-            string folder = s.Folder;
-            string ext = s.Format == "jpg" ? ".jpg" : ".png";
-            string tpl = string.IsNullOrWhiteSpace(s.NameTemplate) ? "shot-{n}" : s.NameTemplate;
+            return Next(s.Folder, string.IsNullOrWhiteSpace(s.NameTemplate) ? "shot-{n}" : s.NameTemplate, s.Format == "jpg" ? ".jpg" : ".png", windowTitle);
+        }
+
+        public string Next(string folder, string tpl, string ext, string windowTitle)
+        {
             var now = DateTime.Now;
             string win = Capture.Sanitize(windowTitle ?? "");
             if (win.Length > 40) win = win.Substring(0, 40).Trim();

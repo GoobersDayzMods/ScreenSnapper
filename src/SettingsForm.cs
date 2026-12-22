@@ -59,7 +59,11 @@ namespace ScreenSnapper
         TextBox folder, template; Label preview;
         ComboBox format, afterCapture, delay, borderPx, screenBox;
         NumericUpDown quality;
-        HotkeyBox hkCapture, hkFull, hkPick, hkEdit;
+        HotkeyBox hkCapture, hkFull, hkPick, hkEdit, hkRecord, hkPause;
+        TextBox videoName;
+        ComboBox recFps, recQuality, recSize, recCount, recMax;
+        CheckBox recPc, recMic, recCursor;
+        static readonly int[] Counts = { 0, 3, 5, 10 }, Limits = { 0, 10, 30, 60, 300, 600 };
         CheckBox clip, sound, flash, cursor, clientOnly, remember, outline, shadow, startWin, showHome, closeTray, updates;
         Button borderColor;
         Color bColor;
@@ -124,6 +128,8 @@ namespace ScreenSnapper
             Field(p2, "Capture full screen", hkFull = new HotkeyBox { Value = s.HkFull, Width = S(220) }, "Which monitor it takes is set on the Capture tab.");
             Field(p2, "Pick area / window", hkPick = new HotkeyBox { Value = s.HkPick, Width = S(220) }, null);
             Field(p2, "Edit last shot", hkEdit = new HotkeyBox { Value = s.HkEdit, Width = S(220) }, null);
+            Field(p2, "Record video: start / stop", hkRecord = new HotkeyBox { Value = s.HkRecord, Width = S(220) }, null);
+            Field(p2, "Pause / go on recording", hkPause = new HotkeyBox { Value = s.HkPause, Width = S(220) }, "Only used while recording; other programs get it the rest of the time.");
             Note(p2, "Plain PrintScreen is used by Windows' Snipping Tool. To use it here: Windows Settings › Accessibility › Keyboard › turn off \"Use the Print screen key to open screen capture\".");
 
             // ---- Capture ----
@@ -147,6 +153,25 @@ namespace ScreenSnapper
             outline = Check(p3, "Show the outline around the area", s.ShowOutline, "Thin strips just outside the area. Clicks always go through. Not shown when the area fills a whole monitor.");
             remember = Check(p3, "Remember the area between runs", s.RememberArea, null);
 
+            // ---- Recording ----
+            var pr = Page(tabs, "Recording");
+            recPc = Check(pr, "Record PC sound", s.RecPcSound, "Everything you hear: the game, but also Discord and music.");
+            recMic = Check(pr, "Record the microphone", s.RecMic, null);
+            recCursor = Check(pr, "Show the mouse cursor", s.RecCursor, null);
+            recFps = Combo(new[] { "30 fps – fine for menus and most clips", "60 fps – smoother gameplay, bigger files" }, s.RecFps == 60 ? 1 : 0);
+            Field(pr, "Smoothness", recFps, null);
+            recQuality = Combo(new[] { "Small files", "Medium", "High quality" }, s.RecQuality == "small" ? 0 : s.RecQuality == "high" ? 2 : 1);
+            Field(pr, "Quality", recQuality, null);
+            recSize = Combo(new[] { "Original size", "At most 1080 pixels high", "At most 720 pixels high" }, s.RecMaxHeight == 0 ? 0 : s.RecMaxHeight > 720 ? 1 : 2);
+            Field(pr, "Video size", recSize, "Smaller areas keep their own size.");
+            recCount = Combo(new[] { "None", "3 seconds", "5 seconds", "10 seconds" }, Math.Max(0, Array.IndexOf(Counts, s.RecCountdown)));
+            Field(pr, "Countdown", recCount, null);
+            recMax = Combo(new[] { "Only when I stop it", "After 10 seconds", "After 30 seconds", "After 1 minute", "After 5 minutes", "After 10 minutes" }, Math.Max(0, Array.IndexOf(Limits, s.RecMaxSeconds)));
+            Field(pr, "Stop recording", recMax, null);
+            videoName = new TextBox { Text = s.VideoNameTemplate, Width = S(330) };
+            Field(pr, "Video file name", videoName, "Same codes as on the Saving tab. Videos go to the same folder.");
+            Note(pr, "Recording uses FFmpeg, a free video tool that is downloaded once (115 MB) the first time you record.");
+
             // ---- Border & shadow ----
             var p4 = Page(tabs, "Border && shadow");
             borderPx = Combo(new[] { "None", "1 px", "2 px", "4 px", "8 px" }, BorderIndex(s.BorderPx));
@@ -166,9 +191,9 @@ namespace ScreenSnapper
 
             // ---- Startup ----
             var p5 = Page(tabs, "Startup");
-            showHome = Check(p5, "Show the ScreenSnapper window when it starts", s.ShowHomeOnStart, null);
-            startWin = Check(p5, "Start ScreenSnapper with Windows", s.StartWithWindows, "Starts in the tray, hotkeys ready.");
-            closeTray = Check(p5, "Close button (X) hides to the tray", s.CloseToTray, "Off: X quits ScreenSnapper. On: X hides the window and the hotkeys keep working.");
+            showHome = Check(p5, "Show the Screen Snapper window when it starts", s.ShowHomeOnStart, null);
+            startWin = Check(p5, "Start Screen Snapper with Windows", s.StartWithWindows, "Starts in the tray, hotkeys ready.");
+            closeTray = Check(p5, "Close button (X) hides to the tray", s.CloseToTray, "Off: X quits Screen Snapper. On: X hides the window and the hotkeys keep working.");
             updates = Check(p5, "Check for updates when Screen Snapper starts", s.CheckUpdates, "Looks at the GitHub releases page and tells you when a new version is out. Nothing is installed without asking.");
             Note(p5, "Version " + Installer.Version + "   ·   Settings file: " + Settings.FilePath);
 
@@ -236,7 +261,7 @@ namespace ScreenSnapper
         bool Apply()
         {
             if (string.IsNullOrWhiteSpace(folder.Text)) { MessageBox.Show(this, "Please choose a save folder."); return false; }
-            foreach (var hb in new[] { hkCapture, hkFull, hkPick, hkEdit })
+            foreach (var hb in new[] { hkCapture, hkFull, hkPick, hkEdit, hkRecord, hkPause })
             {
                 uint m, v;
                 if (hb.Value != "None" && !Hotkey.TryParse(hb.Value, out m, out v)) { MessageBox.Show(this, "Hotkey not understood: " + hb.Value); return false; }
@@ -249,6 +274,14 @@ namespace ScreenSnapper
             s.CopyToClipboard = clip.Checked;
             s.HkCapture = hkCapture.Value; s.HkFull = hkFull.Value; s.HkPick = hkPick.Value; s.HkEdit = hkEdit.Value;
             s.FullScreenTarget = screenChoices[Math.Max(0, screenBox.SelectedIndex)].Key;
+            s.HkRecord = hkRecord.Value; s.HkPause = hkPause.Value;
+            s.RecPcSound = recPc.Checked; s.RecMic = recMic.Checked; s.RecCursor = recCursor.Checked;
+            s.RecFps = recFps.SelectedIndex == 1 ? 60 : 30;
+            s.RecQuality = new[] { "small", "medium", "high" }[recQuality.SelectedIndex];
+            s.RecMaxHeight = new[] { 0, 1080, 720 }[recSize.SelectedIndex];
+            s.RecCountdown = Counts[recCount.SelectedIndex];
+            s.RecMaxSeconds = Limits[recMax.SelectedIndex];
+            s.VideoNameTemplate = string.IsNullOrWhiteSpace(videoName.Text) ? "clip-{n}" : videoName.Text.Trim();
             s.DelaySeconds = new[] { 0, 1, 2, 3, 5, 10 }[delay.SelectedIndex];
             s.WindowClientOnly = clientOnly.Checked;
             s.IncludeCursor = cursor.Checked;
