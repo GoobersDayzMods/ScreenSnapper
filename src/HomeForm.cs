@@ -111,15 +111,15 @@ namespace ScreenSnapper
             big("\uE838", "Folder", "Open the screenshot folder", delegate { app.OpenFolder(); });
             big("\uE713", "Settings", "Hotkeys, file names, format, delay, border…", delegate { app.ShowSettings(); });
 
-            installBanner = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(255, 243, 205), Visible = false };
+            installBanner = new Panel { Dock = DockStyle.Top, Height = 40, Width = 1030, BackColor = Color.FromArgb(255, 243, 205), Visible = false };
             var bannerText = new Label { Text = "Not installed yet. Install it to get shortcuts and an uninstaller.", Location = new Point(14, 8), Size = new Size(640, 26) };
-            var bannerBtn = new Button { Text = "Install…", Location = new Point(700, 7), Size = new Size(100, 26), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var bannerBtn = new Button { Text = "Install…", Location = new Point(1030 - 14 - 100, 3), Size = new Size(100, 34), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             bannerBtn.Click += delegate { if (Installer.RunInstallDialog(this)) app.Quit(); };
             installBanner.Controls.Add(bannerText); installBanner.Controls.Add(bannerBtn);
 
-            var recentHead = new Panel { Dock = DockStyle.Top, Height = 34 };
-            var rl = new Label { Text = "Recent shots  –  type under a picture + Enter to rename it  ·  double-click a picture to edit it, a video to trim it", Location = new Point(14, 9), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
-            var refresh = new LinkLabel { Text = "Refresh", Location = new Point(740, 9), AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var recentHead = new Panel { Dock = DockStyle.Top, Height = 34, Width = 1030 };
+            var rl = new Label { Text = "Recent shots  –  type under a picture + Enter to rename it  ·  double-click a picture to edit, a video to trim", Location = new Point(14, 9), AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
+            var refresh = new LinkLabel { Text = "Refresh", Location = new Point(1030 - 14 - 54, 9), AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             refresh.Click += delegate { RefreshRecent(); };
             recentHead.Controls.Add(rl); recentHead.Controls.Add(refresh);
 
